@@ -1,0 +1,218 @@
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Control - Noizura</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:ital,wght@0,400;1,400&family=Quicksand:wght@300;500&display=swap" rel="stylesheet">
+<style>
+/* Reset y Fondo */
+body { 
+    margin: 0; padding: 0; background: #f8e1e7; 
+    font-family: 'Lora', serif; color: #4a3a3d; 
+    height: 100vh; overflow: hidden; 
+    display: flex; justify-content: center; align-items: center; 
+    cursor: url("https://u.cubeupload.com/zmonochrome/bunnycursor.png"), auto; 
+    position: relative; 
+}
+
+#bg-image { position: fixed; inset: 0; background: url("https://u.cubeupload.com/zmonochrome/wall.jpg") no-repeat center center; background-size: cover; filter: blur(6px) brightness(0.9); transform: scale(1.1); z-index: -2; }
+#bg-overlay { position: fixed; inset: 0; background: rgba(100, 50, 70, 0.2); z-index: -1; }
+
+/* --- EFECTO NIEVE --- */
+.snow-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.snowflake { 
+    position: absolute; background-color: #fff; border-radius: 50%; 
+    opacity: 0.8; animation: fall linear infinite; 
+}
+@keyframes fall { 
+    0% { transform: translateY(-10vh); } 
+    100% { transform: translateY(110vh); } 
+}
+
+/* Ventanas */
+.window { 
+    background: rgba(255, 235, 240, 0.9); 
+    backdrop-filter: blur(15px); 
+    -webkit-backdrop-filter: blur(15px); 
+    border: 2px solid rgba(219, 112, 147, 0.5); 
+    border-radius: 25px; 
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15); 
+    position: absolute; 
+    z-index: 2; 
+    overflow: hidden; 
+}
+
+.profile-header { background: rgba(219, 112, 147, 0.7); height: 32px; display: flex; align-items: center; justify-content: center; position: relative; cursor: grab; }
+.profile-header::before { content: ""; width: 40px; height: 4px; background: rgba(255,255,255,0.8); border-radius: 10px; position: absolute; top: 14px; }
+
+/* Perfil Principal */
+.profile-window { width: 350px; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.profile-content { padding: 30px; box-sizing: border-box; text-align: center; }
+.username { font-size: 52px; font-family: 'Great Vibes', cursive; margin-bottom: 20px; background: linear-gradient(to right, #b04b6a, #db7093); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+.icon-profile-container { width: 140px; height: 140px; margin: 0 auto 20px; border-radius: 50%; border: 3px solid #db7093; overflow: hidden; box-shadow: 0 8px 20px rgba(219, 112, 147, 0.4); }
+.icon-profile-img { width: 100%; height: 100%; object-fit: cover; }
+
+.profile-info { font-size: 15px; line-height: 1.6; color: #5a4045; margin-bottom: 15px; }
+.quote { font-style: italic; font-size: 13px; color: #b04b6a; font-weight: 500; }
+
+/* Paneles Laterales */
+.side-panel { position: fixed; top: 10%; width: 310px; height: 75vh; transition: 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.panel-content { padding: 20px; overflow-y: auto; height: calc(100% - 32px); box-sizing: border-box; }
+.panel-title { font-family: 'Great Vibes', cursive; font-size: 36px; text-align: center; color: #b04b6a; margin-bottom: 25px; }
+
+#playlist-panel { left: -350px; }
+#playlist-panel.active { left: 30px; }
+#guestbook-panel { right: -350px; }
+#guestbook-panel.active { right: 30px; }
+
+/* Guestbook Styles */
+.sig-bubble { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+.sig-avatar-container { width: 50px; height: 50px; min-width: 50px; border-radius: 50%; border: 2px solid #db7093; overflow: hidden; background: #fff; }
+.sig-avatar-img { width: 100%; height: 100%; object-fit: cover; }
+.sig-text { background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(219, 112, 147, 0.3); border-radius: 0 20px 20px 20px; padding: 12px; font-size: 13px; color: #4a3a3d; box-shadow: 2px 4px 12px rgba(0, 0, 0, 0.05); }
+.sig-name { display: block; color: #b04b6a; font-weight: bold; font-size: 12px; margin-bottom: 4px; }
+
+.track-item { background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(219, 112, 147, 0.3); border-radius: 15px; padding: 10px 15px; margin-bottom: 12px; cursor: pointer; transition: 0.3s; font-size: 13px; }
+.track-item:hover { background: #fff; transform: translateX(5px); }
+
+.bottom-controls { display: flex; justify-content: center; gap: 35px; padding-bottom: 25px; }
+.icon-btn { font-size: 28px; color: #db7093; cursor: pointer; transition: 0.3s; }
+
+.panel-content::-webkit-scrollbar { width: 5px; }
+.panel-content::-webkit-scrollbar-thumb { background: #db7093; border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<div id="bg-image"></div>
+<div id="bg-overlay"></div>
+
+<div class="snow-container" id="snow"></div>
+
+<div class="window profile-window" id="profileWindow">
+  <div class="profile-header" id="profileHeader"></div>
+  <div class="profile-content">
+    <div class="username">Noizura</div>
+    <div class="icon-profile-container">
+      <img src="https://u.cubeupload.com/zmonochrome/asd1.jpg" class="icon-profile-img">
+    </div>
+    <div class="profile-info">hi, i'm <b>nashe</b>.<br>welcome to my <b>xatspace</b>.<br>xoxo</div>
+    <div class="quote">“You're my everything.”</div>
+  </div>
+  <div class="bottom-controls">
+    <div class="icon-btn" onclick="togglePanel('playlist-panel')">♫</div>
+    <div class="icon-btn" onclick="togglePanel('guestbook-panel')">✎</div>
+  </div>
+</div>
+
+<div class="window side-panel" id="playlist-panel">
+  <div class="profile-header"></div>
+  <div class="panel-content">
+    <div class="panel-title">Playlist</div>
+    <div id="track-list"></div>
+    <audio id="mainAudio"></audio>
+    <div id="nowPlaying" style="margin-top:20px; font-size:11px; text-align:center; color:#db7093; font-weight:bold;"></div>
+  </div>
+</div>
+
+<div class="window side-panel" id="guestbook-panel">
+  <div class="profile-header"></div>
+  <div class="panel-content">
+    <div class="panel-title">Guestbook</div>
+
+    <div class="sig-bubble">
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/leshu.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Lechuga</span>Firmando para mi compañera del signo aries. Me caes bien aunque nunca usaste los icons que te pasé, pero ya me acostumbre, todas son iguales. Me caes bien de todas formas (?</div>
+    </div>
+
+    <div class="sig-bubble">
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/moka.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Inori</span>Gracias por todos los momentos divertidos que hemos vivido, incluso cuando le robamos icons a Nece de su folder y cuando me has ayudado con nicks para verme como una waifu . Tu amistad significa mucho para mí.</div>
+    </div>
+
+    <div class="sig-bubble">
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/aizench.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Lugo</span>Aqui esta mi firma, Nayegua. Que la vida te trate bonito y traiga cosas buenas para ti, cuidate y disfruta tu vida, tiny lirol betch muak</div>
+    </div>
+
+    <div class="sig-bubble">
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/moon.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Moon</span>Quiero que sepas que tenerte en mi vida ha sido uno de los regalos más bonitos que me ha dado el destino. Tu amistad ilumina mis días incluso cuando todo parece gris, y tu forma de ser hace que todo sea más fácil y más bonito. Gracias por cada risa, cada consejo y cada momento compartido. Siempre voy a estar aquí para ti, apoyándote, escuchándote y celebrando cada uno de tus logros. Eres una persona increíble y me siento muy afortunada de llamarte mi amiga. Te quiero mucho, Nayecita. Con cariño, Moon.</div>
+    </div>
+
+    <div class="sig-bubble">
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/alya.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Nece</span>🌸 Naye ʕ•́ᴥ•̀ʔっ🌷<br><br>Llevamos mucho tiempo que nos conocemos, aunque no interactuábamos mucho siempre me caíste muy bien, Quizás a partir de ahora podamos llevarnos cada vez mejor y compartir muchos momentos. Se aprecia mucho tu amistad y los momentos de charlas que me haz dado Sos una buena compañía en momentos de bajón y siempre te preocupas por los demás, Recordá, si necesites ayuda siempre pedí una mano, yo te la daré.</div>
+    </div>
+
+    <div class="sig-bubble">
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/rennn.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Ren</span>Bueno Bffa no me voy a enrollar mucho porque soy un desastre en estas cosas y tampoco creo que necesites un texto muy largo para decirte todo lo que ya sabes. A pesar de los malos ratos que te he hecho pasar muchas veces, tienes que saber que te tengo mucho cariño y aprecio. Eres una chica increíble, amable y una amiga genial con un corazón gigante, tengo la suerte de tenerte como BFFA</div>
+    </div>
+
+    <div class="sig-bubble">
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/hitsurbina.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Urbina</span>Te quiero burda amiga, nosotros somos los que le metimos miedo a supermán</div>
+    </div>
+
+    <div class="sig-bubble">
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/uki.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Lance</span>!pegar+nache</div>
+    </div>
+
+    <div class="sig-bubble">
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/554GeminiGeneratedImage.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Naila</span>El monte everest no tiene nada en contra de mi</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function togglePanel(id) { document.getElementById(id).classList.toggle('active'); }
+
+// Generar nieve
+const snowCont = document.getElementById('snow');
+for (let i = 0; i < 30; i++) {
+    const s = document.createElement('div');
+    s.className = 'snowflake';
+    s.style.left = Math.random() * 100 + '%';
+    const size = (Math.random() * 6 + 2) + 'px';
+    s.style.width = size;
+    s.style.height = size;
+    s.style.animationDuration = (Math.random() * 3 + 4) + 's';
+    s.style.animationDelay = Math.random() * 5 + 's';
+    s.style.filter = `blur(${Math.random() * 2}px)`;
+    snowCont.appendChild(s);
+}
+
+const songs = [
+    { n: "No One Noticed", u: "https://www.dropbox.com/scl/fi/hiws5vumfcnp3jy8k4cf8/No-One-Noticed-Extended-Spanish-N5jD5CI93JM.mp3?rlkey=mk0s9rczx0rqrfx05x1lcxbu2&st=w3ylmgac&dl=1" },
+    { n: "Diet Mountain Dew", u: "https://www.dropbox.com/scl/fi/e6q31do49jgv7dd964pb5/Diet-Mountain-Dew-sEetXo3R-aM.mp3?rlkey=d0jyqy5xykaf8d9tvizgwqcip&st=l9cl0x3b&dl=1" },
+    { n: "Lover", u: "https://www.dropbox.com/scl/fi/4ykjcsp7chnrp4u03vx7n/Taylor-Swift-Lover-tgVYh94QH8k.mp3?rlkey=a5app2lot9u0m5tcqrbkumucb&st=2bi1q0wh&dl=1" },
+    { n: "Fantasy", u: "https://www.dropbox.com/scl/fi/6vfu2eipzay4yk6mdfked/Mariah-Carey-Fantasy-Lyrics-Baby-I-m-so-into-you.mp3?rlkey=uqly9wba0efvp1fd0kcefcwvq&st=qnesp00d&dl=1" },
+    { n: "Heavy", u: "https://www.dropbox.com/scl/fi/fty87u9jik6gd8txpi0rp/The-Mar-as-Heavy-Espa-ol-Lyrics.mp3?rlkey=d6dut7h4oczpfwry8brn2g6rf&st=2hru6lc0&dl=1" },
+    { n: "Lovesong", u: "https://www.dropbox.com/scl/fi/i0r3nx586lyajli7sz0r5/The-Cure-Lovesong.mp3?rlkey=ohem6net0wnw5xosfoduhrzhl&st=jpxuv1ui&dl=1" },
+    { n: "Queen of Disaster", u: "https://www.dropbox.com/scl/fi/coc311z2wlv1o1laqyjm0/Queen-of-Disaster-Sub.-Espa-ol.mp3?rlkey=dq1p6hpdhzhrepxa0hqzya2s0&st=z2xqs9p5&dl=1" },
+    { n: "So High School", u: "https://www.dropbox.com/scl/fi/0qwv8xlviwpdtn30bivvs/Taylor-Swift-So-High-School-Official-Lyric-Video.mp3?rlkey=uaztcp0h0m827iki7paqfeqy2&st=tqst2ovr&dl=1" }
+];
+const audio = document.getElementById('mainAudio');
+const trackList = document.getElementById('track-list');
+songs.forEach((song, i) => {
+    const item = document.createElement('div');
+    item.className = 'track-item';
+    item.innerHTML = `♪ ${song.n}`;
+    item.onclick = () => { audio.src = song.u; audio.play(); document.getElementById('nowPlaying').innerText = "♪ " + song.n; };
+    trackList.appendChild(item);
+});
+function drag(id, head) {
+    const el = document.getElementById(id), h = document.getElementById(head);
+    let x=0, y=0, d=false;
+    h.onmousedown = e => { d=true; x=e.clientX-el.offsetLeft; y=e.clientY-el.offsetTop; };
+    document.onmouseup = () => d=false;
+    document.onmousemove = e => { if(d){ el.style.left=(e.clientX-x)+'px'; el.style.top=(e.clientY-y)+'px'; } };
+}
+drag('profileWindow', 'profileHeader');
+</script>
+</body>
+</html>
