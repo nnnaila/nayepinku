@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -56,14 +57,57 @@ body {
 .quote { font-style: italic; font-size: 13px; color: #b04b6a; font-weight: 500; }
 
 /* Paneles Laterales */
-.side-panel { position: fixed; top: 10%; width: 310px; height: 75vh; transition: 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-.panel-content { padding: 20px; overflow-y: auto; height: calc(100% - 32px); box-sizing: border-box; }
+.side-panel { position: fixed; top: 10%; width: 310px; transition: 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+#playlist-panel { left: -350px; height: auto; }
+#playlist-panel.active { left: 30px; }
+#guestbook-panel { right: -350px; height: 75vh; }
+#guestbook-panel.active { right: 30px; }
+
+.panel-content { 
+    padding: 20px; 
+    box-sizing: border-box; 
+    height: calc(100% - 32px); /* Resta el header */
+    overflow-y: auto; /* Habilita el scroll */
+}
 .panel-title { font-family: 'Great Vibes', cursive; font-size: 36px; text-align: center; color: #b04b6a; margin-bottom: 25px; }
 
-#playlist-panel { left: -350px; }
-#playlist-panel.active { left: 30px; }
-#guestbook-panel { right: -350px; }
-#guestbook-panel.active { right: 30px; }
+/* REPRODUCTOR */
+#nowPlaying {
+    font-family: 'Lora', serif;
+    font-size: 15px;
+    text-align: center;
+    color: #b04b6a;
+    font-weight: bold;
+    margin-bottom: 20px;
+    min-height: 25px;
+}
+
+.player-album-art {
+    width: 120px;
+    height: 120px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    border: 3px solid #db7093;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(219, 112, 147, 0.4);
+}
+.player-album-art img { width: 100%; height: 100%; object-fit: cover; }
+
+.player-controls {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    margin-top: 5px;
+    padding-bottom: 15px;
+}
+.control-btn {
+    font-size: 26px;
+    color: #db7093;
+    cursor: pointer;
+    transition: 0.3s;
+    user-select: none;
+}
+.control-btn:hover { transform: scale(1.2); color: #b04b6a; }
 
 /* Guestbook Styles */
 .sig-bubble { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
@@ -72,14 +116,13 @@ body {
 .sig-text { background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(219, 112, 147, 0.3); border-radius: 0 20px 20px 20px; padding: 12px; font-size: 13px; color: #4a3a3d; box-shadow: 2px 4px 12px rgba(0, 0, 0, 0.05); }
 .sig-name { display: block; color: #b04b6a; font-weight: bold; font-size: 12px; margin-bottom: 4px; }
 
-.track-item { background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(219, 112, 147, 0.3); border-radius: 15px; padding: 10px 15px; margin-bottom: 12px; cursor: pointer; transition: 0.3s; font-size: 13px; }
-.track-item:hover { background: #fff; transform: translateX(5px); }
-
 .bottom-controls { display: flex; justify-content: center; gap: 35px; padding-bottom: 25px; }
 .icon-btn { font-size: 28px; color: #db7093; cursor: pointer; transition: 0.3s; }
 
-.panel-content::-webkit-scrollbar { width: 5px; }
+/* ESTILO DE LA BARRA DE DESPLAZAMIENTO */
+.panel-content::-webkit-scrollbar { width: 6px; }
 .panel-content::-webkit-scrollbar-thumb { background: #db7093; border-radius: 10px; }
+.panel-content::-webkit-scrollbar-track { background: transparent; }
 </style>
 </head>
 <body>
@@ -96,8 +139,8 @@ body {
     <div class="icon-profile-container">
       <img src="https://u.cubeupload.com/zmonochrome/asd1.jpg" class="icon-profile-img">
     </div>
-    <div class="profile-info">hi, i'm <b>nashe</b>.<br>welcome to my <b>xatspace</b>.<br>xoxo</div>
-    <div class="quote">“You're my everything.”</div>
+    <div class="profile-info">hi, i'm <b>nashe</b>.<br>welcome to my <b>xatspace</b>.<br></div>
+    <div class="quote">“I could die right now. I'm just... happy. I've never felt that before. I'm just exactly where I want to be.”</div>
   </div>
   <div class="bottom-controls">
     <div class="icon-btn" onclick="togglePanel('playlist-panel')">♫</div>
@@ -109,9 +152,16 @@ body {
   <div class="profile-header"></div>
   <div class="panel-content">
     <div class="panel-title">Playlist</div>
-    <div id="track-list"></div>
+    <div class="player-album-art">
+        <img src="https://u.cubeupload.com/zmonochrome/198a39086bbea7d25473.png">
+    </div>
+    <div id="nowPlaying">Cargando...</div>
+    <div class="player-controls">
+        <div class="control-btn" onclick="prevTrack()">«</div>
+        <div class="control-btn" id="playBtn" onclick="togglePlay()">▶</div>
+        <div class="control-btn" onclick="nextTrack()">»</div>
+    </div>
     <audio id="mainAudio"></audio>
-    <div id="nowPlaying" style="margin-top:20px; font-size:11px; text-align:center; color:#db7093; font-weight:bold;"></div>
   </div>
 </div>
 
@@ -121,23 +171,13 @@ body {
     <div class="panel-title">Guestbook</div>
 
     <div class="sig-bubble">
-      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/leshu.png" class="sig-avatar-img"></div>
-      <div class="sig-text"><span class="sig-name">Lechuga</span>Firmando para mi compañera del signo aries. Me caes bien aunque nunca usaste los icons que te pasé, pero ya me acostumbre, todas son iguales. Me caes bien de todas formas (?</div>
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/rennn.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Ren</span>Bueno Bffa no me voy a enrollar mucho porque soy un desastre en estas cosas y tampoco creo que necesites un texto muy largo para decirte todo lo que ya sabes. A pesar de los malos ratos que te he hecho pasar muchas veces, tienes que saber que te tengo mucho cariño y aprecio. Eres una chica increíble, amable y una amiga genial con un corazón gigante, tengo la suerte de tenerte como BFFA</div>
     </div>
 
     <div class="sig-bubble">
-      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/moka.png" class="sig-avatar-img"></div>
-      <div class="sig-text"><span class="sig-name">Inori</span>Gracias por todos los momentos divertidos que hemos vivido, incluso cuando le robamos icons a Nece de su folder y cuando me has ayudado con nicks para verme como una waifu . Tu amistad significa mucho para mí.</div>
-    </div>
-
-    <div class="sig-bubble">
-      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/aizench.png" class="sig-avatar-img"></div>
-      <div class="sig-text"><span class="sig-name">Lugo</span>Aqui esta mi firma, Nayegua. Que la vida te trate bonito y traiga cosas buenas para ti, cuidate y disfruta tu vida, tiny lirol betch muak</div>
-    </div>
-
-    <div class="sig-bubble">
-      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/moon.png" class="sig-avatar-img"></div>
-      <div class="sig-text"><span class="sig-name">Moon</span>Quiero que sepas que tenerte en mi vida ha sido uno de los regalos más bonitos que me ha dado el destino. Tu amistad ilumina mis días incluso cuando todo parece gris, y tu forma de ser hace que todo sea más fácil y más bonito. Gracias por cada risa, cada consejo y cada momento compartido. Siempre voy a estar aquí para ti, apoyándote, escuchándote y celebrando cada uno de tus logros. Eres una persona increíble y me siento muy afortunada de llamarte mi amiga. Te quiero mucho, Nayecita. Con cariño, Moon.</div>
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/554GeminiGeneratedImage.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Naila</span>El monte everest no tiene nada en contra de mi</div>
     </div>
 
     <div class="sig-bubble">
@@ -146,23 +186,33 @@ body {
     </div>
 
     <div class="sig-bubble">
-      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/rennn.png" class="sig-avatar-img"></div>
-      <div class="sig-text"><span class="sig-name">Ren</span>Bueno Bffa no me voy a enrollar mucho porque soy un desastre en estas cosas y tampoco creo que necesites un texto muy largo para decirte todo lo que ya sabes. A pesar de los malos ratos que te he hecho pasar muchas veces, tienes que saber que te tengo mucho cariño y aprecio. Eres una chica increíble, amable y una amiga genial con un corazón gigante, tengo la suerte de tenerte como BFFA</div>
-    </div>
-
-    <div class="sig-bubble">
       <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/hitsurbina.png" class="sig-avatar-img"></div>
       <div class="sig-text"><span class="sig-name">Urbina</span>Te quiero burda amiga, nosotros somos los que le metimos miedo a supermán</div>
     </div>
 
     <div class="sig-bubble">
-      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/uki.png" class="sig-avatar-img"></div>
-      <div class="sig-text"><span class="sig-name">Lance</span>!pegar+nache</div>
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/moon.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Moon</span>Quiero que sepas que tenerte en mi vida ha sido uno de los regalos más bonitos que me ha dado el destino. Tu amistad ilumina mis días incluso cuando todo parece gris, y tu forma de ser hace que todo sea más fácil y más bonito. Gracias por cada risa, cada consejo y cada momento compartido. Siempre voy a estar aquí para ti, apoyándote, escuchándote y celebrando cada uno de tus logros. Eres una persona increíble y me siento muy afortunada de llamarte mi amiga. Te quiero mucho, Nayecita. Con cariño, Moon.</div>
     </div>
 
     <div class="sig-bubble">
-      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/554GeminiGeneratedImage.png" class="sig-avatar-img"></div>
-      <div class="sig-text"><span class="sig-name">Naila</span>El monte everest no tiene nada en contra de mi</div>
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/aizench.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Lugo</span>Aqui esta mi firma, Nayegua. Que la vida te trate bonito y traiga cosas buenas para ti, cuidate y disfruta tu vida, tiny lirol betch muak</div>
+    </div>
+
+    <div class="sig-bubble">
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/moka.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Inori</span>Gracias por todos los momentos divertidos que hemos vivido, incluso cuando le robamos icons a Nece de su folder y cuando me has ayudado con nicks para verme como una waifu . Tu amistad significa mucho para mí.</div>
+    </div>
+
+    <div class="sig-bubble">
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/leshu.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Lechuga</span>Firmando para mi compañera del signo aries. Me caes bien aunque nunca usaste los icons que te pasé, pero ya me acostumbre, todas son iguales. Me caes bien de todas formas (?</div>
+    </div>
+
+    <div class="sig-bubble">
+      <div class="sig-avatar-container"><img src="https://u.cubeupload.com/zmonochrome/uki.png" class="sig-avatar-img"></div>
+      <div class="sig-text"><span class="sig-name">Lance</span>!pegar+nache</div>
     </div>
 
   </div>
@@ -171,18 +221,16 @@ body {
 <script>
 function togglePanel(id) { document.getElementById(id).classList.toggle('active'); }
 
-// Generar nieve
+// Nieve
 const snowCont = document.getElementById('snow');
 for (let i = 0; i < 30; i++) {
     const s = document.createElement('div');
     s.className = 'snowflake';
     s.style.left = Math.random() * 100 + '%';
     const size = (Math.random() * 6 + 2) + 'px';
-    s.style.width = size;
-    s.style.height = size;
+    s.style.width = size; s.style.height = size;
     s.style.animationDuration = (Math.random() * 3 + 4) + 's';
     s.style.animationDelay = Math.random() * 5 + 's';
-    s.style.filter = `blur(${Math.random() * 2}px)`;
     snowCont.appendChild(s);
 }
 
@@ -194,17 +242,45 @@ const songs = [
     { n: "Heavy", u: "https://www.dropbox.com/scl/fi/fty87u9jik6gd8txpi0rp/The-Mar-as-Heavy-Espa-ol-Lyrics.mp3?rlkey=d6dut7h4oczpfwry8brn2g6rf&st=2hru6lc0&dl=1" },
     { n: "Lovesong", u: "https://www.dropbox.com/scl/fi/i0r3nx586lyajli7sz0r5/The-Cure-Lovesong.mp3?rlkey=ohem6net0wnw5xosfoduhrzhl&st=jpxuv1ui&dl=1" },
     { n: "Queen of Disaster", u: "https://www.dropbox.com/scl/fi/coc311z2wlv1o1laqyjm0/Queen-of-Disaster-Sub.-Espa-ol.mp3?rlkey=dq1p6hpdhzhrepxa0hqzya2s0&st=z2xqs9p5&dl=1" },
-    { n: "So High School", u: "https://www.dropbox.com/scl/fi/0qwv8xlviwpdtn30bivvs/Taylor-Swift-So-High-School-Official-Lyric-Video.mp3?rlkey=uaztcp0h0m827iki7paqfeqy2&st=tqst2ovr&dl=1" }
+    { n: "So High School", u: "https://www.dropbox.com/scl/fi/0qwv8xlviwpdtn30bivvs/Taylor-Swift-So-High-School-Official-Lyric-Video.mp3?rlkey=uaztcp0h0m827iki7paqfeqy2&st=tqst2ovr&dl=1" },
+    { n: "Just Like Heaven", u: "https://www.dropbox.com/scl/fi/gi2tlmbflwnlmsvw2r2th/The-Cure-Just-Like-Heaven-Official-Audio.mp3?rlkey=3xovwx64l9ngbmfz6p3sqp7m3&st=puz5r3pd&dl=1" },
+    { n: "Honey", u: "https://www.dropbox.com/scl/fi/f1x9w1r10o5odccj5fvdu/Honey-Mariah-Carey.mp3?rlkey=j8bcgo4shrbnkswubzy4s38of&st=kpbk3wee&dl=1" },
+    { n: "Do I Wanna Know", u: "https://www.dropbox.com/scl/fi/o9gr8bp027fvpwqi7udou/Arctic-Monkeys-Do-I-Wanna-Know-Official-Video.mp3?rlkey=vj4z0seydluus336q28q1n2xp&st=ad49nob3&dl=1" },
+    { n: "Magnolias", u: "https://www.dropbox.com/scl/fi/lkwduipnkpt7hv5utk886/ROSAL-A-Magnolias-Official-Lyric-Video-KYVf37pRXCw.mp3?rlkey=gt08zx98u6tinxch850h3d9cj&st=hnrrc5nu&dl=1" },
+    { n: "Cinnamon Girl", u: "https://www.dropbox.com/scl/fi/4tcm90zrgsdgamj34xre6/Lana-Del-Rey-Cinnamon-Girl.mp3?rlkey=si34rbq16r661s5m20do88926&st=ehfwzeor&dl=1" }
 ];
+
+let currentTrackIndex = 0;
 const audio = document.getElementById('mainAudio');
-const trackList = document.getElementById('track-list');
-songs.forEach((song, i) => {
-    const item = document.createElement('div');
-    item.className = 'track-item';
-    item.innerHTML = `♪ ${song.n}`;
-    item.onclick = () => { audio.src = song.u; audio.play(); document.getElementById('nowPlaying').innerText = "♪ " + song.n; };
-    trackList.appendChild(item);
-});
+const playBtn = document.getElementById('playBtn');
+const nowPlaying = document.getElementById('nowPlaying');
+
+function loadTrack(index) {
+    currentTrackIndex = index;
+    audio.src = songs[index].u;
+    nowPlaying.innerText = songs[index].n;
+}
+
+function togglePlay() {
+    if (audio.paused) { audio.play(); playBtn.innerText = "⏸"; } 
+    else { audio.pause(); playBtn.innerText = "▶"; }
+}
+
+function nextTrack() {
+    currentTrackIndex = (currentTrackIndex + 1) % songs.length;
+    loadTrack(currentTrackIndex);
+    audio.play(); playBtn.innerText = "⏸";
+}
+
+function prevTrack() {
+    currentTrackIndex = (currentTrackIndex - 1 + songs.length) % songs.length;
+    loadTrack(currentTrackIndex);
+    audio.play(); playBtn.innerText = "⏸";
+}
+
+audio.onended = () => { nextTrack(); };
+loadTrack(0);
+
 function drag(id, head) {
     const el = document.getElementById(id), h = document.getElementById(head);
     let x=0, y=0, d=false;
